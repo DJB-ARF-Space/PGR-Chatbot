@@ -9,7 +9,7 @@ async function sendFakeMessage() {
       changes: [{
         value: {
           messages: [{
-            from: "919876543210", // Fake sender number
+            from: "15551470849", // Fake sender number
             id: "wamid.test12345",
             type: "text",
             text: { 
