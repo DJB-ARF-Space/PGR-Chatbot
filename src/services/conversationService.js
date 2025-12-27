@@ -124,15 +124,48 @@ async function processStep(session, userInput) {
       
     // --- STATUS CHECK ---
     case "VIEW_STATUS_INPUT":
-      await sendMessage(
-        phoneNumber,
-        isHindi 
-        ? "स्टेटस ट्रैकिंग फीचर अभी अपडेट हो रहा है। कृपया बाद में चेक करें! 🛠️"
-        : "The status tracking feature is being upgraded. Please check back later! 🛠️"
-      );
-      session.currentStep = "MAIN_MENU";
-      await session.save();
-      break;
+    const ticketID = userInput.trim();
+
+    const ticket = await Ticket.findOne({ ticketID });
+
+    if (!ticket) {
+        await sendMessage(
+            phoneNumber,
+            isHindi 
+              ? "❌ अमान्य टिकट आईडी। कृपया दोबारा जांचें।"
+              : "❌ Invalid Ticket ID. Please check again."
+        );
+        return;
+    }
+
+    const statusMsg = isHindi
+        ? `📌 *टिकट स्थिति*\n
+🆔 *टिकट आईडी:* ${ticket.ticketID}
+👤 *नाम:* ${ticket.name}
+📞 *मोबाइल:* ${ticket.mobile}
+📂 *श्रेणी:* ${ticket.category}
+📌 *सब-कैटेगरी:* ${ticket.subCategory}
+📝 *समस्या:* ${ticket.description}
+📍 *पता:* ${ticket.grievanceAddress}
+🚦 *स्थिति:* ${ticket.status}
+📅 *तारीख:* ${ticket.submissionDate.toDateString()}`
+        : `📌 *Ticket Status*\n
+🆔 *Ticket ID:* ${ticket.ticketID}
+👤 *Name:* ${ticket.name}
+📞 *Mobile:* ${ticket.mobile}
+📂 *Category:* ${ticket.category}
+📌 *Sub-category:* ${ticket.subCategory}
+📝 *Issue:* ${ticket.description}
+📍 *Address:* ${ticket.grievanceAddress}
+🚦 *Status:* ${ticket.status}
+📅 *Date:* ${ticket.submissionDate.toDateString()}`;
+
+    await sendMessage(phoneNumber, statusMsg);
+
+    // Reset to menu
+    session.currentStep = "MAIN_MENU";
+    await session.save();
+    break;
 
     // --- AI CHAT FLOW ---
     case "AI_CHAT_MODE":
