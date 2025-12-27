@@ -33,7 +33,7 @@ async function handleConversation(phoneNumber, messageText) {
 
       const buttons = [
         { id: "LANG_EN", title: "English" },
-        { id: "LANG_HI", title: "Hindi (हिंदी)" },
+        { id: "LANG_HI", title: "हिंदी" },
       ];
       await sendInteractiveButtons(
         phoneNumber,
@@ -160,7 +160,7 @@ async function handleLanguageSelection(session, userInput) {
   const buttons = [
     { id: "MENU_AI", title: "Fill Form with AI" },     
     { id: "MENU_MANUAL", title: "Fill Form Manually" }, 
-    { id: "MENU_STATUS", title: "Track Complaint Status" }, 
+    { id: "MENU_STATUS", title: "Check Status" }, 
   ];
   
   await sendInteractiveButtons(
