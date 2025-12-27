@@ -35,7 +35,7 @@ async function analyzeComplaint(userText, currentData) {
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       // Using 'gemini-1.5-flash' (Faster & Higher Rate Limits usually)
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-3-flash" });
 
       const validCategories = `
       SUB-CATEGORY GROUP: SEWER
