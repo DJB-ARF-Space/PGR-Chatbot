@@ -6,33 +6,39 @@
 const locales = {
   en: {
     // 1. Language Selection
-    askLanguage: "Dear customer, please select your language.\nप्रिय ग्राहक, कृपया अपनी भाषा चुनें।",
+    askLanguage: "Namaste! I am *JalMitr* 💧, your Delhi Jal Board assistant.\nPlease select your preferred language.\n\nनमस्ते! मैं *जलमित्र* 💧 हूँ, आपका दिल्ली जल बोर्ड सहायक।\nकृपया अपनी भाषा चुनें।",
     
     // 2. Welcome & Main Menu
-    welcome: "Welcome to Delhi Jal Board query assistance. Do you want to register a new grievance or want updates on a previously registered grievance?",
+    welcome: "Welcome to Delhi Jal Board! I am *JalMitr*. I'm here to help you with your water and sewer related queries.\n\nWould you like to register a new grievance or check the status of an existing one?",
     menuOptions: {
       register: "Register Complaint",
       status: "Check Status"
     },
     
+    // Flow Messages
+    openFormMessage: "Please click the button below to provide your personal details.",
+    openFormButton: "Fill Personal Details",
+    openAddressFormMessage: "Thank you. Now, please provide the address where the issue is located.",
+    openAddressFormButton: "Fill Grievance Address",
+
     // 3A. Register New Complaint - Step 1: Personal Details
-    askName: "Please enter your name:",
-    askMobile: "Please enter your mobile no.:",
-    askEmail: "Please enter your email address:",
-    askUserAddress: "Please enter your address:",
+    askName: "Let's get started. May I know your name, please?",
+    askMobile: "Could you please share your 10-digit mobile number?",
+    askEmail: "Please share your email address (optional):",
+    askUserAddress: "Please provide your residential address:",
     
     // Step 2: Grievance Address
-    askGrievanceAddress: "Enter the address of the grievance.\n(Address format - House No./Block/Gali No./Colony Name/Landmark/Delhi/Pincode)",
+    askGrievanceAddress: "Where is the problem located?\nPlease provide the complete address (House No., Colony, Landmark, Pincode).",
     
     // Step 3: Category Selection
-    askCategory: "Select the category of your grievance:",
+    askCategory: "What type of issue are you facing?",
     categories: {
-      crm: "Water Supply/Sewer (CRM)",
-      rms: "Revenue/Bills (RMS)"
+      crm: "Water/Sewer Issue (CRM)",
+      rms: "Billing/Meter Issue (RMS)"
     },
     
     // 4. CRM - Sub-Category Selection
-    askSubCategoryCRM: "Select a sub-category for your complaint:",
+    askSubCategoryCRM: "Could you be more specific about the issue?",
     subCategoriesCRM: {
       sewer: "Sewer",
       water: "Water Supply",
@@ -79,54 +85,60 @@ const locales = {
     ],
     
     // 5. Grievance Description & Media
-    askDescription: "Enter grievance description:",
-    askMedia: "Upload photos/videos related to the grievance, if available. (Or type 'Skip')",
+    askDescription: "Please describe the problem in a few words.",
+    askMedia: "If you have any photos or videos of the issue, please upload them now. Otherwise, simply type 'Skip'.",
     
     // 6. Confirmation
-    confirmation: "Your grievance has been registered successfully. You have been assigned the following grievance number through which you can access the progress of your complaint.\n\n*Registered Grievance number: {ticketID}*\n\nKindly save this number for checking in later.",
+    confirmation: "Thank you! Your grievance has been successfully registered with *JalMitr*. 📝\n\n*Grievance Number: {ticketID}*\n\nWe have notified the concerned department. You can use this number to track the status later.",
     
     // 3B. View Grievance Status
-    askTicketID: "Please enter the registered grievance number.",
-    statusAssigned: "Your grievance status: Assigned to JE/AE {jeDetails}",
-    statusResolved: "It has been resolved successfully.",
-    ticketNotFound: "Ticket not found. Please check the number and try again.",
+    askTicketID: "Please enter your registered Grievance Number.",
+    statusAssigned: "Your grievance is currently assigned to JE/AE {jeDetails}. We are working on it.",
+    statusResolved: "Good news! Your grievance has been resolved successfully. ✅",
+    ticketNotFound: "I couldn't find a grievance with that number. Please check and try again.",
     
     // Validation & Errors
-    invalidMobile: "Invalid mobile number. Please enter a 10-digit mobile number:",
-    invalidEmail: "Invalid email format. Please provide a valid email address:",
-    genericError: "Sorry, something went wrong. Please try again or type 'Hi' to restart.",
-    resetMessage: "Session reset. Type 'Hi' to start."
+    invalidMobile: "That doesn't look like a valid mobile number. Please enter a 10-digit number.",
+    invalidEmail: "That doesn't look like a valid email. Please try again.",
+    genericError: "Oops! Something went wrong. Please try again or type 'Hi' to restart.",
+    resetMessage: "Session has been reset. Type 'Hi' to start again."
   },
   
   hi: {
     // 1. Language Selection
-    askLanguage: "प्रिय ग्राहक, कृपया अपनी भाषा चुनें। {हिन्दी/अंग्रेज़ी}",
+    askLanguage: "नमस्ते! मैं *जलमित्र* 💧 हूँ। कृपया अपनी भाषा चुनें। {हिन्दी/अंग्रेज़ी}",
     
     // 2. Welcome & Main Menu
-    welcome: "दिल्ली जल बोर्ड प्रश्न सहायता में आपका स्वागत है। क्या आप नई शिकायत दर्ज करना चाहते हैं या पहले दर्ज की गई शिकायत की स्थिति जानना चाहते हैं?",
+    welcome: "दिल्ली जल बोर्ड में आपका स्वागत है! मैं *जलमित्र* हूँ। मैं आपकी पानी और सीवर संबंधित समस्याओं में सहायता कर सकता हूँ।\n\nक्या आप नई शिकायत दर्ज करना चाहते हैं या पुरानी शिकायत की स्थिति जानना चाहते हैं?",
     menuOptions: {
       register: "शिकायत दर्ज करें",
       status: "स्थिति देखें"
     },
     
+    // Flow Messages
+    openFormMessage: "कृपया अपना व्यक्तिगत विवरण देने के लिए नीचे दिए गए बटन पर क्लिक करें।",
+    openFormButton: "व्यक्तिगत विवरण भरें",
+    openAddressFormMessage: "धन्यवाद। अब, कृपया वह पता बताएं जहां समस्या है।",
+    openAddressFormButton: "शिकायत का पता भरें",
+
     // 3A. Register New Complaint - Step 1: Personal Details
-    askName: "कृपया अपना नाम दर्ज करें:",
-    askMobile: "कृपया अपना मोबाइल नंबर दर्ज करें:",
-    askEmail: "कृपया अपना ईमेल पता दर्ज करें:",
-    askUserAddress: "कृपया अपना पता दर्ज करें:",
+    askName: "चलिए शुरू करते हैं। क्या मैं आपका शुभ नाम जान सकता हूँ?",
+    askMobile: "कृपया अपना 10 अंकों का मोबाइल नंबर साझा करें:",
+    askEmail: "कृपया अपना ईमेल पता दर्ज करें (वैकल्पिक):",
+    askUserAddress: "कृपया अपना आवासीय पता बताएं:",
     
     // Step 2: Grievance Address
-    askGrievanceAddress: "शिकायत का पता दर्ज करें।\n(पता प्रारूप - घर संख्या/ब्लॉक/गली संख्या/कॉलोनी का नाम/मुख्य चिन्ह/दिल्ली/पिनकोड)",
+    askGrievanceAddress: "समस्या कहाँ है?\nकृपया पूरा पता (घर संख्या, कॉलोनी, लैंडमार्क, पिनकोड) बताएं।",
     
     // Step 3: Category Selection
-    askCategory: "अपनी शिकायत की श्रेणी चुनें:",
+    askCategory: "आप किस प्रकार की समस्या का सामना कर रहे हैं?",
     categories: {
-      crm: "पानी/सीवर (CRM)",
-      rms: "राजस्व/बिल (RMS)"
+      crm: "पानी/सीवर समस्या (CRM)",
+      rms: "बिल/मीटर समस्या (RMS)"
     },
     
     // 4. CRM - Sub-Category Selection
-    askSubCategoryCRM: "अपनी शिकायत के लिए एक उप-श्रेणी चुनें:",
+    askSubCategoryCRM: "कृपया समस्या के बारे में थोड़ा और विस्तार से बताएं:",
     subCategoriesCRM: {
       sewer: "सीवर",
       water: "पानी की आपूर्ति",
@@ -173,23 +185,23 @@ const locales = {
     ],
     
     // 5. Grievance Description & Media
-    askDescription: "शिकायत विवरण दर्ज करें:",
-    askMedia: "यदि उपलब्ध हों तो शिकायत से संबंधित फ़ोटो/वीडियो अपलोड करें। (या 'Skip' टाइप करें)",
+    askDescription: "कृपया समस्या का संक्षिप्त विवरण दें:",
+    askMedia: "यदि आपके पास समस्या की कोई फोटो या वीडियो है, तो कृपया अपलोड करें। अन्यथा 'Skip' टाइप करें।",
     
     // 6. Confirmation
-    confirmation: "आपकी शिकायत सफलतापूर्वक दर्ज कर ली गई है। आपको निम्नलिखित शिकायत क्रमांक प्रदान किया गया है जिसके माध्यम से आप अपनी शिकायत की प्रगति की जांच कर सकते हैं।\n\n*दर्ज की गई शिकायत क्रमांक: {ticketID}*\n\nकृपया इसे बाद में जांच करने के लिए सुरक्षित रखें।",
+    confirmation: "धन्यवाद! आपकी शिकायत *जलमित्र* के पास सफलतापूर्वक दर्ज कर ली गई है। 📝\n\n*शिकायत क्रमांक: {ticketID}*\n\nहमने संबंधित विभाग को सूचित कर दिया है। आप बाद में स्थिति जानने के लिए इस नंबर का उपयोग कर सकते हैं।",
     
     // 3B. View Grievance Status
-    askTicketID: "कृपया पंजीकृत शिकायत संख्या दर्ज करें।",
-    statusAssigned: "आपकी शिकायत की स्थिति: JE/AE {jeDetails} को सौंप दी गई है",
-    statusResolved: "यह सफलतापूर्वक हल कर दी गई है।",
-    ticketNotFound: "टिकट नहीं मिला। कृपया संख्या की जांच करें और पुनः प्रयास करें।",
+    askTicketID: "कृपया अपनी पंजीकृत शिकायत संख्या दर्ज करें।",
+    statusAssigned: " आपकी शिकायत JE/AE {jeDetails} को सौंप दी गई है। हम इस पर काम कर रहे हैं।",
+    statusResolved: "खुशखबरी! आपकी शिकायत सफलतापूर्वक हल कर दी गई है। ✅",
+    ticketNotFound: "मुझे इस नंबर से कोई शिकायत नहीं मिली। कृपया जांच कर पुनः प्रयास करें।",
     
     // Validation & Errors
-    invalidMobile: "अमान्य मोबाइल नंबर। कृपया 10 अंकों का मोबाइल नंबर दर्ज करें:",
-    invalidEmail: "अमान्य ईमेल प्रारूप। कृपया एक मान्य ईमेल पता प्रदान करें:",
-    genericError: "क्षमा करें, कुछ गलत हो गया। कृपया पुनः प्रयास करें या 'Hi' टाइप करें।",
-    resetMessage: "सत्र रीसेट हो गया। 'Hi' टाइप करें।"
+    invalidMobile: "यह अमान्य मोबाइल नंबर लग रहा है। कृपया 10 अंकों का सही नंबर दर्ज करें।",
+    invalidEmail: "यह अमान्य ईमेल प्रारूप लग रहा है। कृपया सही ईमेल पता दें।",
+    genericError: "ओह! कुछ गड़बड़ हो गई। कृपया पुनः प्रयास करें या 'Hi' टाइप करें।",
+    resetMessage: "सत्र रीसेट हो गया है। फिर से शुरू करने के लिए 'Hi' टाइप करें।"
   }
 };
 

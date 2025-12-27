@@ -50,6 +50,60 @@ async function sendInteractiveButtons(to, bodyText, buttons) {
   }
 }
 
+async function sendFlow(to, flowId, screen, bodyText, ctaText) {
+  try {
+    await apiClient.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to,
+      type: 'interactive',
+      interactive: {
+        type: 'flow',
+        body: {
+          text: bodyText
+        },
+        action: {
+          name: "flow",
+          parameters: {
+            flow_message_version: "3",
+            flow_token: "unused",
+            flow_id: flowId,
+            flow_cta: ctaText,
+            flow_action: "navigate",
+            flow_action_payload: {
+              screen: screen,
+              data: {}
+            }
+          }
+        }
+      }
+    });
+  } catch (error) {
+    console.error(`Error sending flow to ${to}:`, error.response?.data || error.message);
+  }
+}
+
+async function sendInteractiveList(to, bodyText, buttonText, sections) {
+  try {
+    await apiClient.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to,
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        body: { text: bodyText },
+        action: {
+          button: buttonText,
+          sections: sections
+        }
+      }
+    });
+  } catch (error) {
+    console.error(`Error sending list to ${to}:`, error.response?.data || error.message);
+  }
+}
+
 async function markAsRead(messageId) {
   try {
     await apiClient.post('/messages', {
@@ -65,5 +119,7 @@ async function markAsRead(messageId) {
 module.exports = {
   sendMessage,
   sendInteractiveButtons,
+  sendFlow,
+  sendInteractiveList,
   markAsRead
 };

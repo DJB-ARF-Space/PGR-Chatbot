@@ -1,7 +1,7 @@
-const conversationService = require('./src/services/conversationService');
-const UserSession = require('./src/models/UserSession');
-const Ticket = require('./src/models/Ticket');
-const whatsappService = require('./src/services/whatsappService');
+const conversationService = require('../src/services/conversationService');
+const UserSession = require('../src/models/UserSession');
+const Ticket = require('../src/models/Ticket');
+const whatsappService = require('../src/services/whatsappService');
 
 // Mock Data Store
 const sessions = new Map();

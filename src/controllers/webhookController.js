@@ -37,8 +37,14 @@ const handleWebhook = async (req, res) => {
       let messageText = '';
       if (message.type === 'text') {
         messageText = message.text.body;
-      } else if (message.type === 'interactive' && message.interactive.type === 'button_reply') {
-        messageText = message.interactive.button_reply.id;
+      } else if (message.type === 'interactive') {
+        if (message.interactive.type === 'button_reply') {
+          messageText = message.interactive.button_reply.id;
+        } else if (message.interactive.type === 'nfm_reply') {
+          // Handle Flow Response
+          const responseJson = JSON.parse(message.interactive.nfm_reply.response_json);
+          messageText = `FLOW_RESPONSE:${JSON.stringify(responseJson)}`;
+        }
       } else {
         // Unknown type, humne already 200 bhej diya hai, to return kar jao
         return;

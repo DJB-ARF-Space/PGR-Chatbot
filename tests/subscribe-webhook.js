@@ -7,7 +7,7 @@
  */
 
 const axios = require('axios');
-const config = require('./src/config/config');
+const config = require('../src/config/config');
 
 // The WhatsApp Business Account ID from your curl command
 const WABA_ID = '1992292391551033'; 

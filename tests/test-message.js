@@ -6,7 +6,7 @@
  * 2. Run the script: node test-message.js
  */
 
-const { sendMessage } = require('./src/services/whatsappService');
+const { sendMessage } = require('../src/services/whatsappService');
 
 // ==========================================
 // CONFIGURATION
@@ -15,7 +15,7 @@ const { sendMessage } = require('./src/services/whatsappService');
 // The phone number to send the message TO.
 // Must be in international format without '+' (e.g., '919876543210' for India)
 // NOTE: In development mode, this number must be verified in your Meta App Dashboard.
-const TEST_PHONE_NUMBER = '919356610789'; 
+const TEST_PHONE_NUMBER = '916206680090'; 
 
 // The message to send
 const TEST_MESSAGE = 'Hello! This is a test message from your Grievance Bot server. 🚀';

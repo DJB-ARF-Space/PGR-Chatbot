@@ -1,6 +1,6 @@
 const UserSession = require('../models/UserSession');
 const Ticket = require('../models/Ticket');
-const { sendMessage, sendInteractiveButtons } = require('./whatsappService');
+const { sendMessage, sendInteractiveButtons, sendFlow } = require('./whatsappService');
 const { getMessage } = require('../utils/locale');
 const { analyzeComplaint } = require('./aiService');
 const { generateTicketID, validateMobile } = require('../utils/helpers');
@@ -28,7 +28,14 @@ async function handleConversation(phoneNumber, messageText) {
         { id: 'LANG_EN', title: 'English' },
         { id: 'LANG_HI', title: 'Hindi' },
       ];
-      await sendInteractiveButtons(phoneNumber, "Welcome to DJB! Select Language / भाषा चुनें:", buttons);
+      await sendInteractiveButtons(phoneNumber, "Welcome to DJB! I am JalMitr. Select Language / भाषा चुनें:", buttons);
+      return;
+    }
+
+    // Handle Flow Response
+    if (userInput.startsWith('FLOW_RESPONSE:')) {
+      const flowData = JSON.parse(userInput.replace('FLOW_RESPONSE:', ''));
+      await handleFlowResponse(session, flowData);
       return;
     }
 
@@ -67,18 +74,39 @@ async function processStep(session, userInput) {
       break;
     case 'ASK_USER_ADDRESS':
       session.address = userInput;
-      session.currentStep = 'ASK_DESCRIPTION';
+      session.currentStep = 'ASK_GRIEVANCE_ADDRESS';
       await session.save();
-      await sendMessage(phoneNumber, getMessage(language, 'askDescription'));
+      await sendMessage(phoneNumber, getMessage(language, 'askGrievanceAddress'));
+      break;
+    case 'ASK_GRIEVANCE_ADDRESS':
+      // Store grievance address in description as per previous logic
+      session.description = `[Location: ${userInput}]`;
+      session.currentStep = 'ASK_CATEGORY';
+      await session.save();
+      
+      const buttons = [
+        { id: 'CAT_CRM', title: 'Water/Sewer (CRM)' },
+        { id: 'CAT_RMS', title: 'Billing (RMS)' }
+      ];
+      await sendInteractiveButtons(phoneNumber, getMessage(language, 'askCategory'), buttons);
+      break;
+    case 'ASK_CATEGORY':
+      await handleCategorySelection(session, userInput);
+      break;
+    case 'ASK_SUB_CATEGORY':
+      await handleSubCategorySelection(session, userInput);
       break;
     case 'ASK_DESCRIPTION':
-      session.description = userInput;
-      session.category = 'Manual';
-      session.subCategory = 'General';
+      // Append description to the existing one (which might contain location)
+      if (session.description) {
+        session.description = session.description + " " + userInput;
+      } else {
+        session.description = userInput;
+      }
       await createTicket(session, 'Manual Form');
       break;
     case 'VIEW_STATUS_INPUT':
-       await sendMessage(phoneNumber, "Status feature is under maintenance.");
+       await sendMessage(phoneNumber, "The status tracking feature is currently being upgraded. Please check back soon! 🛠️");
        session.currentStep = 'MAIN_MENU';
        await session.save();
        break;
@@ -86,7 +114,7 @@ async function processStep(session, userInput) {
       await handleAIChatLoop(session, userInput);
       break;
     default:
-      await sendMessage(phoneNumber, "Sorry, I lost track. Type 'Hi' to restart.");
+      await sendMessage(phoneNumber, "I'm not sure I understood that. Type 'Hi' to start over.");
   }
 }
 
@@ -96,32 +124,81 @@ async function handleLanguageSelection(session, userInput) {
   session.currentStep = 'MAIN_MENU';
   await session.save();
   const buttons = [
-    { id: 'MENU_MANUAL', title: 'Manual Complaint' },
+    { id: 'MENU_MANUAL', title: 'Register Complaint Manually' },
+    { id: 'MENU_AI', title: 'Register Complaint with AI' },
     { id: 'MENU_STATUS', title: 'Check Status' },
-    { id: 'MENU_AI', title: 'Tell AI' }
   ];
-  await sendInteractiveButtons(session.phoneNumber, "What would you like to do?", buttons);
+  await sendInteractiveButtons(session.phoneNumber, "How can I help you today?", buttons);
 }
 
 async function handleMainMenu(session, userInput) {
   const choice = userInput;
   if (choice === 'MENU_MANUAL') {
+    /* 
+    // FLOW MODE (Disabled for now as business is not verified)
+    const flowId = process.env.FLOW_ID || 'YOUR_FLOW_ID';
+    await sendFlow(
+      session.phoneNumber, 
+      flowId, 
+      'COMPLAINT_FORM', 
+      getMessage(session.language, 'openFormMessage'), 
+      getMessage(session.language, 'openFormButton')
+    );
+    */
+   
+    // MANUAL TEXT MODE
     session.currentStep = 'ASK_NAME';
     await session.save();
     await sendMessage(session.phoneNumber, getMessage(session.language, 'askName'));
+
   } else if (choice === 'MENU_STATUS') {
     session.currentStep = 'VIEW_STATUS_INPUT';
     await session.save();
-    await sendMessage(session.phoneNumber, "Please enter Ticket ID:");
+    await sendMessage(session.phoneNumber, "Please enter your Ticket ID:");
   } else if (choice === 'MENU_AI') {
     session.currentStep = 'AI_CHAT_MODE';
     await session.save();
-    await sendMessage(session.phoneNumber, "Hello! I am the DJB AI Assistant.\nPlease tell me your problem.");
+    await sendMessage(session.phoneNumber, "Namaste! I am *JalMitr* 💧.\nPlease tell me about your problem in your own words (Hindi or English), and I will help you register a complaint.");
   } else {
     session.currentStep = 'AI_CHAT_MODE';
     await session.save();
     await handleAIChatLoop(session, userInput); 
   }
+}
+
+async function handleFlowResponse(session, flowData) {
+  console.log("📝 Flow Data Received:", flowData);
+  
+  session.name = flowData.name;
+  session.mobile = flowData.mobile;
+  session.email = flowData.email || "Not Provided";
+  session.address = flowData.user_address;
+  
+  // Construct Grievance Address from structured fields
+  const grievanceAddr = `${flowData.house_no}, ${flowData.colony}, ${flowData.landmark || ''}, Delhi - ${flowData.pincode}`;
+  
+  // Store grievance address in description temporarily or a new field if we could.
+  // We will prepend it to the description when the user eventually provides it, 
+  // OR we can store it in session.address if the user's residential address is less important for the ticket?
+  // Actually, Ticket has `grievanceAddress` and `userResidentialAddress`.
+  // createTicket uses `session.address` for BOTH.
+  // Let's store it in a temporary property on session (mongoose will ignore it if not in schema, but we can use it in memory if we don't reload session).
+  // BUT handleCategorySelection reloads session? No, it uses the passed session object usually.
+  // Wait, handleCategorySelection does `await session.save()`.
+  // If I add a property not in schema, it won't be saved to DB.
+  // So I must use an existing field.
+  // Let's use `session.description` to store the Grievance Address for now, prefixed.
+  session.description = `[Location: ${grievanceAddr}]`;
+  
+  session.currentStep = 'ASK_CATEGORY';
+  await session.save();
+
+  // Ask Category
+  const buttons = [
+    { id: 'CAT_CRM', title: 'Water/Sewer (CRM)' },
+    { id: 'CAT_RMS', title: 'Billing (RMS)' }
+  ];
+  await sendInteractiveButtons(session.phoneNumber, getMessage(session.language, 'askCategory'), buttons);
 }
 
 async function handleAIChatLoop(initialSession, userInput) {
@@ -140,7 +217,7 @@ async function handleAIChatLoop(initialSession, userInput) {
   const aiResult = await analyzeComplaint(userInput, currentData);
 
   if (!aiResult) {
-    await sendMessage(session.phoneNumber, "System busy. Please try again later.");
+    await sendMessage(session.phoneNumber, "I'm having trouble connecting to the server right now. Please try again in a moment. ⏳");
     return;
   }
 
@@ -169,14 +246,26 @@ async function handleAIChatLoop(initialSession, userInput) {
 
 async function createTicket(session, source) {
   const ticketID = generateTicketID();
-  const finalAddress = session.address || "Address Not Provided";
+  
+  // Extract Grievance Address if stored in description
+  let grievanceAddr = session.address || "Address Not Provided";
+  let finalDescription = session.description;
+
+  if (session.description && session.description.startsWith('[Location:')) {
+    const parts = session.description.split(']');
+    if (parts.length > 1) {
+      grievanceAddr = parts[0].replace('[Location: ', '').trim();
+      finalDescription = parts.slice(1).join(']').trim(); // The rest is the actual description
+      if (!finalDescription) finalDescription = "No description provided";
+    }
+  }
 
   const ticket = new Ticket({
     ticketID,
     status: 'OPEN',
-    description: session.description,
-    grievanceAddress: finalAddress,
-    userResidentialAddress: finalAddress,
+    description: finalDescription,
+    grievanceAddress: grievanceAddr,
+    userResidentialAddress: session.address || "Address Not Provided",
     name: session.name,
     mobile: session.mobile,
     email: "whatsapp_user@djb.gov.in",
@@ -186,7 +275,7 @@ async function createTicket(session, source) {
   });
 
   await ticket.save();
-  await sendMessage(session.phoneNumber, `✅ *Ticket Registered Successfully!*\n🆔 *ID:* ${ticketID}`);
+  await sendMessage(session.phoneNumber, `✅ *Complaint Registered Successfully!*\n\nThank you for reaching out to JalMitr.\n🆔 *Grievance ID:* ${ticketID}\n\nWe will resolve this as soon as possible.`);
   await UserSession.findOneAndDelete({ phoneNumber: session.phoneNumber });
 }
 

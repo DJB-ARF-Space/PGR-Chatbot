@@ -6,7 +6,7 @@
  * 2. Run the script: node test-interactive.js
  */
 
-const { sendInteractiveButtons } = require('./src/services/whatsappService');
+const { sendInteractiveButtons } = require('../src/services/whatsappService');
 
 // ==========================================
 // CONFIGURATION
