@@ -33,7 +33,7 @@ async function handleConversation(phoneNumber, messageText) {
 
       const buttons = [
         { id: "LANG_EN", title: "English" },
-        { id: "LANG_HI", title: "Hindi (हिंदी)" },
+        { id: "LANG_HI", title: "हिंदी" },
       ];
       await sendInteractiveButtons(
         phoneNumber,
@@ -160,8 +160,8 @@ async function handleLanguageSelection(session, userInput) {
 
   // Dynamic Buttons based on Language
   const buttons = [
-    { id: "MENU_AI", title: isHindi ? "AI से भरें" : "Fill Form with AI" },     
-    { id: "MENU_MANUAL", title: isHindi ? "खुद भरें" : "Fill Manually" }, 
+    { id: "MENU_AI", title: isHindi ? "AI के साथ फॉर्म भरें" : "Fill Form with AI" },     
+    { id: "MENU_MANUAL", title: isHindi ? "खुद फॉर्म भरें" : "Fill Form Manually" }, 
     { id: "MENU_STATUS", title: isHindi ? "स्थिति देखें" : "Check Status" }, 
   ];
   

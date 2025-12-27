@@ -1,14 +1,19 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
+// Check if API Key exists
+if (!process.env.GEMINI_API_KEY) {
+  console.error("❌ CRITICAL ERROR: GEMINI_API_KEY is missing in .env file!");
+}
+
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// 👇 Helper function to clean AI mess
+// Robust JSON Cleaner Function
 function cleanAndParseJSON(text) {
   try {
-    // 1. Remove Markdown code blocks (```json ... ```)
+    // 1. Remove Markdown code blocks
     let clean = text.replace(/```json/g, "").replace(/```/g, "");
     
-    // 2. Find the FIRST '{' and LAST '}' to ignore intro/outro text
+    // 2. Find first { and last }
     const firstOpen = clean.indexOf("{");
     const lastClose = clean.lastIndexOf("}");
     
@@ -17,104 +22,70 @@ function cleanAndParseJSON(text) {
       return JSON.parse(clean);
     }
     
-    throw new Error("No JSON object found in text");
+    throw new Error("No JSON structure found in response");
   } catch (e) {
-    console.error("JSON Parse Error. Raw Text:", text);
+    console.error("⚠️ JSON CLEANING FAILED. Raw Text:", text);
     return null;
   }
 }
 
 async function analyzeComplaint(userText, currentData) {
   try {
-    // Using 'gemini-1.5-flash' explicitly as it is more stable for JSON
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    // 👇 CHANGED: Using 'gemini-pro' (Most stable standard model)
+    // If this fails, your API key might be invalid.
+    const model = genAI.getGenerativeModel({ model: "gemini-pro" });
 
     const validCategories = `
-    === CATEGORY: CRM (Water Supply & Sewer Related) ===
     SUB-CATEGORY GROUP: SEWER
-    - Missing of Manhole Cover
-    - Pits on Road Sewer / Road Construction Sewer
-    - Repairing Manhole Cover
     - Sewer Blockage / Overflow / Leakage
-    - Sewer Garbage
-    - Unauthorized Sewer Connection
-
+    - Missing Manhole Cover
+    
     SUB-CATEGORY GROUP: WATER SUPPLY
     - Dirty Water (Contamination)
-    - Leakages in Water Pipeline
-    - Low Water Pressure
     - No Water Supply
-    - Pits on Road / Road Construction (water line related)
-    - Short Water Supply
-    - Unauthorized Water Connection
-    - Wastage of Water
+    - Leakage in Pipeline
+    - Low Water Pressure
 
     SUB-CATEGORY GROUP: TANKER
     - Water Tanker Required
-    - Water Tanker – Missed Trip
-
-    SUB-CATEGORY GROUP: WATER LOGGING
-    - Water Logging
     `;
 
     const prompt = `
-      You are an intelligent Grievance Officer for Delhi Jal Board (DJB).
+      You are an AI assistant for Delhi Jal Board.
       
-      YOUR TASK:
-      1. Analyze "Current Data" and "New User Input".
-      2. MERGE them to update the complaint details.
-      3. Classify the issue.
-      4. Generate the next response.
-
-      --- VALID LIST ---
-      ${validCategories}
-      ------------------
+      TASK:
+      Analyze User Input and update the Current Data JSON.
+      
+      STRICT RULES:
+      1. Reply in the User's Language (Hindi/English).
+      2. Ask for missing fields (Name, Mobile, Address, Issue) ONE BY ONE.
+      3. If all fields are present, set "isComplete": true and "nextQuestion" MUST be a summary confirmation (Yes/No).
+      4. RETURN ONLY JSON. NO TEXT OUTSIDE JSON.
 
       Current Data: ${JSON.stringify(currentData)}
-      New User Input: "${userText}"
+      User Input: "${userText}"
 
-      === STRICT RULES ===
-      1. **LANGUAGE ENFORCEMENT:** - User speaks Hindi/Hinglish -> Reply in Hindi.
-         - User speaks English -> Reply in English.
-      
-      2. **DATA GATHERING:**
-         - Keep existing data unless changed.
-         - Ask for missing fields (Name, Mobile, Address, Issue) ONE BY ONE.
-      
-      3. **CONFIRMATION:**
-         - If Name, Mobile, Address, and Issue are ALL present -> Set "isComplete": true.
-         - When complete, "nextQuestion" MUST be a summary asking to confirm (Yes/No).
-
-      4. **OUTPUT FORMAT:**
-         - Return ONLY a valid JSON object.
-         - NO introductory text like "Here is the JSON".
-
-      RETURN JSON STRUCTURE:
+      Example Output JSON:
       {
-        "extractedData": {
-          "name": "Name or null",
-          "mobile": "Mobile or null",
-          "address": "Address or null",
-          "issue": "Issue or null",
-          "category": "CRM",
-          "subCategory": "Sub Category String"
-        },
-        "isComplete": true/false, 
-        "nextQuestion": "Your response string here"
+        "extractedData": { "name": "...", "mobile": "...", "address": "...", "issue": "...", "category": "CRM", "subCategory": "..." },
+        "isComplete": false,
+        "nextQuestion": "Please tell me your name?"
       }
     `;
 
+    console.log("🔹 Sending request to Gemini Pro...");
     const result = await model.generateContent(prompt);
-    const text = result.response.text();
+    const response = await result.response;
+    const text = response.text();
 
-    console.log("🔹 RAW AI RESPONSE:", text); 
-
-    // Use our robust cleaner
+    console.log("✅ Gemini Response Received");
+    // Use Cleaner
     return cleanAndParseJSON(text);
 
   } catch (error) {
-    console.error("AI Analysis Error:", error);
-    return null; 
+    // 👇 Ye log terminal me asli error dikhayega
+    console.error("❌ GOOGLE AI ERROR DETAILS:", error);
+    return null;
   }
 }
 
