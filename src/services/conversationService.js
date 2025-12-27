@@ -33,7 +33,7 @@ async function handleConversation(phoneNumber, messageText) {
 
       const buttons = [
         { id: "LANG_EN", title: "English" },
-        { id: "LANG_HI", title: "हिंदी" },
+        { id: "LANG_HI", title: "Hindi (हिंदी)" },
       ];
       await sendInteractiveButtons(
         phoneNumber,
@@ -43,7 +43,7 @@ async function handleConversation(phoneNumber, messageText) {
       return;
     }
 
-    // Handle Flow Response (If flow is enabled later)
+    // Handle Flow Response
     if (userInput.startsWith("FLOW_RESPONSE:")) {
       const flowData = JSON.parse(userInput.replace("FLOW_RESPONSE:", ""));
       await handleFlowResponse(session, flowData);
@@ -58,6 +58,7 @@ async function handleConversation(phoneNumber, messageText) {
 
 async function processStep(session, userInput) {
   const { currentStep, language, phoneNumber } = session;
+  const isHindi = language === 'hi';
 
   switch (currentStep) {
     case "ASK_LANGUAGE":
@@ -72,7 +73,7 @@ async function processStep(session, userInput) {
       session.name = userInput;
       session.currentStep = "ASK_MOBILE";
       await session.save();
-      await sendMessage(phoneNumber, getMessage(language, "askMobile"));
+      await sendMessage(phoneNumber, getMessage(language, "askName")); // Uses locale.js logic
       break;
     case "ASK_MOBILE":
       if (!validateMobile(userInput)) {
@@ -95,14 +96,15 @@ async function processStep(session, userInput) {
       session.currentStep = "ASK_CATEGORY";
       await session.save();
 
-      const buttons = [
-        { id: "CAT_CRM", title: "Water/Sewer (CRM)" },
-        { id: "CAT_RMS", title: "Billing (RMS)" },
+      // 👇 FIX: Category Buttons in Hindi if selected
+      const catButtons = [
+        { id: "CAT_CRM", title: isHindi ? "पानी/सीवर (CRM)" : "Water/Sewer (CRM)" },
+        { id: "CAT_RMS", title: isHindi ? "बिलिंग (RMS)" : "Billing (RMS)" },
       ];
       await sendInteractiveButtons(
         phoneNumber,
         getMessage(language, "askCategory"),
-        buttons
+        catButtons
       );
       break;
     case "ASK_CATEGORY":
@@ -122,10 +124,11 @@ async function processStep(session, userInput) {
       
     // --- STATUS CHECK ---
     case "VIEW_STATUS_INPUT":
-      // Placeholder for DB check logic
       await sendMessage(
         phoneNumber,
-        "The status tracking feature is being upgraded. Please check back later! 🛠️"
+        isHindi 
+        ? "स्टेटस ट्रैकिंग फीचर अभी अपडेट हो रहा है। कृपया बाद में चेक करें! 🛠️"
+        : "The status tracking feature is being upgraded. Please check back later! 🛠️"
       );
       session.currentStep = "MAIN_MENU";
       await session.save();
@@ -136,7 +139,6 @@ async function processStep(session, userInput) {
       await handleAIChatLoop(session, userInput);
       break;
       
-    // 👇 NEW: Confirmation Step Handler
     case "AI_CONFIRMATION_MODE":
       await handleAIConfirmation(session, userInput);
       break;
@@ -150,85 +152,80 @@ async function processStep(session, userInput) {
 }
 
 async function handleLanguageSelection(session, userInput) {
-  if (userInput.toLowerCase().includes("hi")) session.language = "hi";
-  else session.language = "en";
+  const isHindi = userInput.toLowerCase().includes("hi") || userInput === "LANG_HI";
   
+  session.language = isHindi ? "hi" : "en";
   session.currentStep = "MAIN_MENU";
   await session.save();
 
-  // Updated Buttons as per your request
+  // Dynamic Buttons based on Language
   const buttons = [
-    { id: "MENU_AI", title: "Fill Form with AI" },     
-    { id: "MENU_MANUAL", title: "Fill Form Manually" }, 
-    { id: "MENU_STATUS", title: "Check Status" }, 
+    { id: "MENU_AI", title: isHindi ? "AI से भरें" : "Fill Form with AI" },     
+    { id: "MENU_MANUAL", title: isHindi ? "खुद भरें" : "Fill Manually" }, 
+    { id: "MENU_STATUS", title: isHindi ? "स्थिति देखें" : "Check Status" }, 
   ];
   
-  await sendInteractiveButtons(
-    session.phoneNumber,
-    session.language === 'en' 
-      ? "How can I assist you today?" 
-      : "आज मैं आपकी क्या सहायता कर सकता हूँ?",
-    buttons
-  );
+  const welcomeMsg = isHindi 
+    ? "आज मैं आपकी क्या सहायता कर सकता हूँ?"
+    : "How can I assist you today?";
+
+  await sendInteractiveButtons(session.phoneNumber, welcomeMsg, buttons);
 }
 
 async function handleMainMenu(session, userInput) {
   const choice = userInput;
+  const isHindi = session.language === 'hi';
   
   if (choice === "MENU_MANUAL") {
     session.currentStep = "ASK_NAME";
     await session.save();
+    // getMessage handles the text translation for "Please enter your name"
     await sendMessage(session.phoneNumber, getMessage(session.language, "askName"));
     
   } else if (choice === "MENU_STATUS") {
     session.currentStep = "VIEW_STATUS_INPUT";
     await session.save();
-    await sendMessage(session.phoneNumber, "Please enter your Ticket ID:");
+    const msg = isHindi ? "कृपया अपना टिकट आईडी (Ticket ID) दर्ज करें:" : "Please enter your Ticket ID:";
+    await sendMessage(session.phoneNumber, msg);
     
   } else if (choice === "MENU_AI") {
     session.currentStep = "AI_CHAT_MODE";
     await session.save();
     await sendMessage(
       session.phoneNumber,
-      session.language === 'en'
-        ? "Welcome! I am *JalMitr* 💧.\nPlease tell me about your problem, and I will help you register a complaint."
-        : "नमस्ते! मैं *जलमित्र* हूँ 💧।\nकृपया मुझे अपनी समस्या बताएं, और मैं शिकायत दर्ज करने में आपकी मदद करूँगा।"
+      isHindi
+        ? "नमस्ते! मैं *जलमित्र* हूँ 💧।\nकृपया मुझे अपनी समस्या बताएं, और मैं शिकायत दर्ज करने में आपकी मदद करूँगा।"
+        : "Welcome! I am *JalMitr* 💧.\nPlease tell me about your problem, and I will help you register a complaint."
     );
     
   } else {
-    // Default to AI mode if user types text instead of clicking buttons
     session.currentStep = "AI_CHAT_MODE";
     await session.save();
     await handleAIChatLoop(session, userInput);
   }
 }
 
-// === FLOW RESPONSE LOGIC (Restored Fully) ===
 async function handleFlowResponse(session, flowData) {
   console.log("📝 Flow Data Received:", flowData);
 
-  // Extract data from the WhatsApp Flow JSON payload
   session.name = flowData.name;
   session.mobile = flowData.mobile;
   session.email = flowData.email || "Not Provided";
   session.address = flowData.user_address;
 
-  // Construct Grievance Address from structured fields
   const grievanceAddr = `${flowData.house_no}, ${flowData.colony}, ${
     flowData.landmark || ""
   }, Delhi - ${flowData.pincode}`;
 
-  // Store grievance address in description, prefixed (Standard logic for this bot)
   session.description = `[Location: ${grievanceAddr}]`;
-
-  // Move to Category selection
   session.currentStep = "ASK_CATEGORY";
   await session.save();
 
-  // Ask Category
+  // 👇 FIX: Category Buttons in Hindi for Flow Response as well
+  const isHindi = session.language === 'hi';
   const buttons = [
-    { id: "CAT_CRM", title: "Water/Sewer (CRM)" },
-    { id: "CAT_RMS", title: "Billing (RMS)" },
+    { id: "CAT_CRM", title: isHindi ? "पानी/सीवर (CRM)" : "Water/Sewer (CRM)" },
+    { id: "CAT_RMS", title: isHindi ? "बिलिंग (RMS)" : "Billing (RMS)" },
   ];
   await sendInteractiveButtons(
     session.phoneNumber,
@@ -238,20 +235,30 @@ async function handleFlowResponse(session, flowData) {
 }
 
 async function handleCategorySelection(session, userInput) {
+    const isHindi = session.language === 'hi';
+
     if (userInput === 'CAT_CRM') {
         session.category = 'CRM';
         session.currentStep = 'ASK_SUB_CATEGORY';
         await session.save();
+        
+        // 👇 FIX: Sub-Category List Titles in Hindi
         const sections = [{
-          title: "Select Issue",
+          title: isHindi ? "समस्या चुनें" : "Select Issue",
           rows: [
-            { id: 'SUB_SEWER', title: 'Sewer Issue' },
-            { id: 'SUB_WATER', title: 'Water Supply' },
-            { id: 'SUB_TANKER', title: 'Tanker Request' },
-            { id: 'SUB_LOGGING', title: 'Water Logging' }
+            { id: 'SUB_SEWER', title: isHindi ? "सीवर की समस्या" : 'Sewer Issue' },
+            { id: 'SUB_WATER', title: isHindi ? "पानी की आपूर्ति" : 'Water Supply' },
+            { id: 'SUB_TANKER', title: isHindi ? "टैंकर अनुरोध" : 'Tanker Request' },
+            { id: 'SUB_LOGGING', title: isHindi ? "जल भराव" : 'Water Logging' }
           ]
         }];
-        await sendInteractiveList(session.phoneNumber, getMessage(session.language, 'askSubCategoryCRM'), "Select Issue", sections);
+        
+        const listBody = isHindi 
+            ? "कृपया नीचे दी गई सूची से अपनी समस्या का चयन करें:" 
+            : getMessage(session.language, 'askSubCategoryCRM'); // fallback if key exists
+            
+        await sendInteractiveList(session.phoneNumber, listBody, isHindi ? "समस्या चुनें" : "Select Issue", sections);
+
       } else if (userInput === 'CAT_RMS') {
         session.category = 'RMS';
         session.subCategory = 'Billing';
@@ -259,31 +266,31 @@ async function handleCategorySelection(session, userInput) {
         await session.save();
         await sendMessage(session.phoneNumber, getMessage(session.language, 'askDescription'));
       } else {
-        await sendMessage(session.phoneNumber, "Please select a valid category.");
+        await sendMessage(session.phoneNumber, isHindi ? "कृपया एक वैध श्रेणी चुनें।" : "Please select a valid category.");
       }
 }
 
 async function handleSubCategorySelection(session, userInput) {
+    // Internal mapping stays English for DB consistency
     const subCatMap = {
         'SUB_SEWER': 'Sewer',
         'SUB_WATER': 'Water Supply',
         'SUB_TANKER': 'Tanker',
         'SUB_LOGGING': 'Water Logging'
       };
+      
       if (subCatMap[userInput]) {
         session.subCategory = subCatMap[userInput];
         session.currentStep = 'ASK_DESCRIPTION';
         await session.save();
         await sendMessage(session.phoneNumber, getMessage(session.language, 'askDescription'));
       } else {
-        await sendMessage(session.phoneNumber, "Please select a valid option from the list.");
+        const isHindi = session.language === 'hi';
+        await sendMessage(session.phoneNumber, isHindi ? "कृपया सूची से एक वैध विकल्प चुनें।" : "Please select a valid option from the list.");
       }
 }
 
-// === CORE AI LOGIC (With Confirmation) ===
-
 async function handleAIChatLoop(initialSession, userInput) {
-  // RELOAD SESSION to get latest state
   const session = await UserSession.findOne({ phoneNumber: initialSession.phoneNumber });
 
   const currentData = {
@@ -295,18 +302,19 @@ async function handleAIChatLoop(initialSession, userInput) {
 
   console.log("🔍 Sending to AI (Context):", JSON.stringify(currentData));
 
-  // Call the AI Service
   const aiResult = await analyzeComplaint(userInput, currentData);
 
   if (!aiResult) {
-    await sendMessage(session.phoneNumber, "⚠️ Service unavailable momentarily. Please try again.");
+    const msg = session.language === 'hi' 
+      ? "तकनीकी त्रुटि। कृपया पुनः प्रयास करें।" 
+      : "Technical error. Please try again.";
+    await sendMessage(session.phoneNumber, msg);
     return;
   }
 
   const extracted = aiResult.extractedData;
   console.log("🤖 Received from AI:", JSON.stringify(extracted));
 
-  // Update Session with extracted data
   if (extracted.name) session.name = extracted.name;
   if (extracted.mobile) session.mobile = extracted.mobile;
   if (extracted.address) session.address = extracted.address;
@@ -316,49 +324,34 @@ async function handleAIChatLoop(initialSession, userInput) {
 
   await session.save();
 
-  // 👇 CRITICAL CHANGE: Handling Confirmation
   if (aiResult.isComplete) {
-    // DO NOT create ticket yet. Switch to Confirmation Mode.
     session.currentStep = "AI_CONFIRMATION_MODE";
     await session.save();
-    
-    // This message from AI will be the SUMMARY (e.g. "Name: Rohit... Is this correct?")
     await sendMessage(session.phoneNumber, aiResult.nextQuestion);
-  
   } else {
-    // Continue asking questions
     await sendMessage(session.phoneNumber, aiResult.nextQuestion);
   }
 }
 
-// === NEW: Handle User's Reply to Confirmation ===
 async function handleAIConfirmation(session, userInput) {
     const text = userInput.toLowerCase();
+    const affirmative = ["yes", "confirm", "ok", "okay", "correct", "sahi", "haan", "ha", "submit", "thik", "han", "h"];
     
-    // Check for affirmative words
-    const affirmative = ["yes", "confirm", "ok", "okay", "correct", "sahi", "haan", "ha", "submit", "thik"];
-    
-    // Check if user agreed
     const isConfirmed = affirmative.some(word => text.includes(word));
 
     if (isConfirmed) {
-        // Create Ticket
         await createTicket(session, "AI-Assistant");
     } else {
-        // User wants to CHANGE something (e.g., "Change address to Block C")
-        // Send back to AI Loop to process the correction
         session.currentStep = "AI_CHAT_MODE";
         await session.save();
-        
-        await sendMessage(session.phoneNumber, "Okay, updating details...");
+        const msg = session.language === 'hi' ? "ठीक है, मैं इसे अपडेट कर रहा हूँ..." : "Okay, updating details...";
+        await sendMessage(session.phoneNumber, msg);
         await handleAIChatLoop(session, userInput);
     }
 }
 
 async function createTicket(session, source) {
   const ticketID = generateTicketID();
-
-  // Parsing location logic (Keep existing)
   let grievanceAddr = session.address || "Address Not Provided";
   let finalDescription = session.description;
 
@@ -386,10 +379,9 @@ async function createTicket(session, source) {
 
   await ticket.save();
   
-  // Final Success Message
-  const successMsg = session.language === 'en' 
-    ? `✅ *Complaint Registered Successfully!*\n\n🆔 *Ticket ID:* ${ticketID}\n\nThank you for using JalMitr.`
-    : `✅ *शिकायत सफलतापूर्वक दर्ज की गई!*\n\n🆔 *टिकट आईडी:* ${ticketID}\n\nजलमित्र सेवा का उपयोग करने के लिए धन्यवाद।`;
+  const successMsg = session.language === 'hi'
+    ? `✅ *शिकायत सफलतापूर्वक दर्ज की गई!*\n\n🆔 *टिकट आईडी:* ${ticketID}\n\nजलमित्र सेवा का उपयोग करने के लिए धन्यवाद।`
+    : `✅ *Complaint Registered Successfully!*\n\n🆔 *Ticket ID:* ${ticketID}\n\nThank you for using JalMitr.`;
 
   await sendMessage(session.phoneNumber, successMsg);
   await UserSession.findOneAndDelete({ phoneNumber: session.phoneNumber });

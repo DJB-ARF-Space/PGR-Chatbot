@@ -4,8 +4,6 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 async function analyzeComplaint(userText, currentData) {
   try {
-    // 👇 FIX: Hum 'gemini-flash-latest' use karenge.
-    // Ye aapki 'check_models.js' wali list mein available tha.
     const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
 
     const validCategories = `
@@ -34,86 +32,75 @@ async function analyzeComplaint(userText, currentData) {
 
     SUB-CATEGORY GROUP: WATER LOGGING
     - Water Logging
-
-    === CATEGORY: RMS (Revenue/Bills Related) ===
-    - General Billing Issue (Select this for ANY bill, meter, or payment issue)
     `;
 
     const prompt = `
-      You are an intelligent Grievance Officer for Delhi Jal Board.
+      You are an intelligent Grievance Officer for Delhi Jal Board (DJB).
       
       YOUR TASK:
-      1. Analyze the "Current Data" and the "New User Input".
-      2. MERGE them to form a complete complaint.
-      3. Classify the issue into Category/Sub-Category from the VALID LIST.
-      4. Generate the next response based on missing info.
+      1. Analyze "Current Data" and "New User Input".
+      2. MERGE them to update the complaint details.
+      3. Classify the issue.
+      4. Generate the next response.
 
       --- VALID LIST ---
       ${validCategories}
       ------------------
 
-      Current Data (What we already know): ${JSON.stringify(currentData)}
+      Current Data: ${JSON.stringify(currentData)}
       New User Input: "${userText}"
 
-      CRITICAL INSTRUCTIONS:
-      - If "Current Data" has a value (e.g., issue="Dirty water"), KEEP IT unless the user explicitly changes it.
-      - DO NOT reset existing fields to null just because the new input doesn't mention them.
-      - Extract Name, Mobile (10 digits), Address from the NEW input and merge with Current Data.
-
       === STRICT RULES ===
-      1. **LANGUAGE ENFORCEMENT:** - If the user writes in HINDI or HINGLISH -> Your "nextQuestion" MUST be in HINDI.
-         - If the user writes in ENGLISH -> Your "nextQuestion" MUST be in ENGLISH.
-         - Do not mix languages. Match the user's vibe.
-         - Check if initially user has selected a language preference in Current Data. Honor that throughout.
-
-      2. **DATA GATHERING (Slot Filling):**
-         - Keep existing data unless the user changes it.
-         - REQUIRED FIELDS: Name, Mobile (10 digits), Email ID (Valid), Address, Issue/Category.
-         - If fields are missing, ask for them ONE BY ONE. Do not overwhelm the user.
-         - Example: If Name is missing, ask "May I know your name?".
-
-      3. **CONFIRMATION (Final Step):**
-         - If ALL required fields (Name, Mobile, Email ID, Address, Issue) are present, set "isComplete": true.
-         - In this case, "nextQuestion" should be a SUMMARY for confirmation.
-         - Format for Summary:
-           "Here are the details I captured:
-              Address: [Address]
-              Name: [Name]
-              Issue: [Issue]
-              Mobile: [Mobile]
-            
-            Is this correct? Please type 'Yes' to submit."
+      1. **LANGUAGE ENFORCEMENT:** - User speaks Hindi/Hinglish -> Reply in Hindi.
+         - User speaks English -> Reply in English.
       
-      RETURN JSON ONLY (No Markdown):
+      2. **DATA GATHERING:**
+         - Keep existing data unless changed.
+         - Ask for missing fields (Name, Mobile, Address, Issue) ONE BY ONE.
+      
+      3. **CONFIRMATION:**
+         - If Name, Mobile, Address, and Issue are present -> Set "isComplete": true.
+         - When complete, "nextQuestion" MUST be a summary asking to confirm (Yes/No).
+
+      4. **OUTPUT FORMAT:**
+         - You MUST return strictly valid JSON.
+         - Do not wrap in markdown like \`\`\`json ... \`\`\`. Just raw JSON.
+
+      RETURN JSON STRUCTURE:
       {
         "extractedData": {
-          "name": "Name found",
-          "mobile": "Mobile found",
-          "address": "Address found",
-          "issue": "The Issue Description (Combine Old + New)",
-          "category": "CRM or RMS",
-          "subCategory": "Exact String from Valid List"
+          "name": "Name or null",
+          "mobile": "Mobile or null",
+          "address": "Address or null",
+          "issue": "Issue or null",
+          "category": "CRM",
+          "subCategory": "Sub Category String"
         },
         "isComplete": true/false, 
-        "nextQuestion": "The generated response string (Follow Language Rule)"
+        "nextQuestion": "Your response string here"
       }
-      (Set isComplete to true ONLY if Name, Mobile, Address, Category, and SubCategory are ALL present)
     `;
 
     const result = await model.generateContent(prompt);
     const text = result.response.text();
-    const cleanText = text
-      .replace(/```json/g, "")
-      .replace(/```/g, "")
-      .trim();
-    return JSON.parse(cleanText);
+
+    console.log("🔹 RAW AI RESPONSE:", text); // Debugging log
+
+    // 👇 ROBUST JSON CLEANING (Fixes the crash)
+    // Sometimes AI adds text before/after JSON. We extract only the JSON part.
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    
+    if (!jsonMatch) {
+        throw new Error("No JSON found in response");
+    }
+
+    const cleanJson = jsonMatch[0];
+    return JSON.parse(cleanJson);
+
   } catch (error) {
     console.error("AI Analysis Error:", error);
-    return {
-        extractedData: currentData,
-        isComplete: false,
-        nextQuestion: "Sorry, I encountered a technical error. Please try again."
-    };
+    // Return null so the main loop handles the error gracefully
+    return null; 
   }
 }
 
