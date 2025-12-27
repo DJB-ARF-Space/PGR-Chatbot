@@ -40,6 +40,8 @@ const handleWebhook = async (req, res) => {
       } else if (message.type === 'interactive') {
         if (message.interactive.type === 'button_reply') {
           messageText = message.interactive.button_reply.id;
+        } else if (message.interactive.type === 'list_reply') {
+          messageText = message.interactive.list_reply.id;
         } else if (message.interactive.type === 'nfm_reply') {
           // Handle Flow Response
           const responseJson = JSON.parse(message.interactive.nfm_reply.response_json);
