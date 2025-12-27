@@ -2,9 +2,32 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
+// 👇 Helper function to clean AI mess
+function cleanAndParseJSON(text) {
+  try {
+    // 1. Remove Markdown code blocks (```json ... ```)
+    let clean = text.replace(/```json/g, "").replace(/```/g, "");
+    
+    // 2. Find the FIRST '{' and LAST '}' to ignore intro/outro text
+    const firstOpen = clean.indexOf("{");
+    const lastClose = clean.lastIndexOf("}");
+    
+    if (firstOpen !== -1 && lastClose !== -1) {
+      clean = clean.substring(firstOpen, lastClose + 1);
+      return JSON.parse(clean);
+    }
+    
+    throw new Error("No JSON object found in text");
+  } catch (e) {
+    console.error("JSON Parse Error. Raw Text:", text);
+    return null;
+  }
+}
+
 async function analyzeComplaint(userText, currentData) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    // Using 'gemini-1.5-flash' explicitly as it is more stable for JSON
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
     const validCategories = `
     === CATEGORY: CRM (Water Supply & Sewer Related) ===
@@ -59,12 +82,12 @@ async function analyzeComplaint(userText, currentData) {
          - Ask for missing fields (Name, Mobile, Address, Issue) ONE BY ONE.
       
       3. **CONFIRMATION:**
-         - If Name, Mobile, Address, and Issue are present -> Set "isComplete": true.
+         - If Name, Mobile, Address, and Issue are ALL present -> Set "isComplete": true.
          - When complete, "nextQuestion" MUST be a summary asking to confirm (Yes/No).
 
       4. **OUTPUT FORMAT:**
-         - You MUST return strictly valid JSON.
-         - Do not wrap in markdown like \`\`\`json ... \`\`\`. Just raw JSON.
+         - Return ONLY a valid JSON object.
+         - NO introductory text like "Here is the JSON".
 
       RETURN JSON STRUCTURE:
       {
@@ -84,22 +107,13 @@ async function analyzeComplaint(userText, currentData) {
     const result = await model.generateContent(prompt);
     const text = result.response.text();
 
-    console.log("🔹 RAW AI RESPONSE:", text); // Debugging log
+    console.log("🔹 RAW AI RESPONSE:", text); 
 
-    // 👇 ROBUST JSON CLEANING (Fixes the crash)
-    // Sometimes AI adds text before/after JSON. We extract only the JSON part.
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    
-    if (!jsonMatch) {
-        throw new Error("No JSON found in response");
-    }
-
-    const cleanJson = jsonMatch[0];
-    return JSON.parse(cleanJson);
+    // Use our robust cleaner
+    return cleanAndParseJSON(text);
 
   } catch (error) {
     console.error("AI Analysis Error:", error);
-    // Return null so the main loop handles the error gracefully
     return null; 
   }
 }

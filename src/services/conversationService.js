@@ -73,7 +73,7 @@ async function processStep(session, userInput) {
       session.name = userInput;
       session.currentStep = "ASK_MOBILE";
       await session.save();
-      await sendMessage(phoneNumber, getMessage(language, "askName")); // Uses locale.js logic
+      await sendMessage(phoneNumber, getMessage(language, "askMobile")); // Uses locale.js logic
       break;
     case "ASK_MOBILE":
       if (!validateMobile(userInput)) {
