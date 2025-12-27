@@ -77,9 +77,11 @@ async function analyzeComplaint(userText, currentData) {
 
     const result = await model.generateContent(prompt);
     const text = result.response.text();
-    const cleanText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const cleanText = text
+      .replace(/```json/g, "")
+      .replace(/```/g, "")
+      .trim();
     return JSON.parse(cleanText);
-
   } catch (error) {
     console.error("AI Analysis Error:", error);
     return null;
