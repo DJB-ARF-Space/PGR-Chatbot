@@ -46,6 +46,7 @@ async function analyzeComplaint(userText, currentData) {
       1. Analyze the "Current Data" and the "New User Input".
       2. MERGE them to form a complete complaint.
       3. Classify the issue into Category/Sub-Category from the VALID LIST.
+      4. Generate the next response based on missing info.
 
       --- VALID LIST ---
       ${validCategories}
@@ -58,6 +59,30 @@ async function analyzeComplaint(userText, currentData) {
       - If "Current Data" has a value (e.g., issue="Dirty water"), KEEP IT unless the user explicitly changes it.
       - DO NOT reset existing fields to null just because the new input doesn't mention them.
       - Extract Name, Mobile (10 digits), Address from the NEW input and merge with Current Data.
+
+      === STRICT RULES ===
+      1. **LANGUAGE ENFORCEMENT:** - If the user writes in HINDI or HINGLISH -> Your "nextQuestion" MUST be in HINDI.
+         - If the user writes in ENGLISH -> Your "nextQuestion" MUST be in ENGLISH.
+         - Do not mix languages. Match the user's vibe.
+         - Check if initially user has selected a language preference in Current Data. Honor that throughout.
+
+      2. **DATA GATHERING (Slot Filling):**
+         - Keep existing data unless the user changes it.
+         - REQUIRED FIELDS: Name, Mobile (10 digits), Email ID (Valid), Address, Issue/Category.
+         - If fields are missing, ask for them ONE BY ONE. Do not overwhelm the user.
+         - Example: If Name is missing, ask "May I know your name?".
+
+      3. **CONFIRMATION (Final Step):**
+         - If ALL required fields (Name, Mobile, Email ID, Address, Issue) are present, set "isComplete": true.
+         - In this case, "nextQuestion" should be a SUMMARY for confirmation.
+         - Format for Summary:
+           "Here are the details I captured:
+              Address: [Address]
+              Name: [Name]
+              Issue: [Issue]
+              Mobile: [Mobile]
+            
+            Is this correct? Please type 'Yes' to submit."
       
       RETURN JSON ONLY (No Markdown):
       {
@@ -70,7 +95,7 @@ async function analyzeComplaint(userText, currentData) {
           "subCategory": "Exact String from Valid List"
         },
         "isComplete": true/false, 
-        "nextQuestion": "Question to ask for missing details (in Hindi/English based on input)."
+        "nextQuestion": "The generated response string (Follow Language Rule)"
       }
       (Set isComplete to true ONLY if Name, Mobile, Address, Category, and SubCategory are ALL present)
     `;
@@ -84,7 +109,11 @@ async function analyzeComplaint(userText, currentData) {
     return JSON.parse(cleanText);
   } catch (error) {
     console.error("AI Analysis Error:", error);
-    return null;
+    return {
+        extractedData: currentData,
+        isComplete: false,
+        nextQuestion: "Sorry, I encountered a technical error. Please try again."
+    };
   }
 }
 
