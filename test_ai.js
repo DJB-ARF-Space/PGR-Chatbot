@@ -1,28 +1,28 @@
-// To test Gemini AI integration
-require('dotenv').config(); 
+require('dotenv').config();
+const { analyzeComplaint } = require('./src/services/aiService');
 
-// Our custom AI service import
-const { getGeminiResponse } = require('./src/services/aiService');
+async function testRules() {
+  console.log("🔍 Testing AI Rule Book Compliance...\n");
 
-async function testGemini() {
-    console.log("⏳ Testing Gemini Connection...");
-    
-    try {
-        // We will ask a simple question to Gemini
-        const question = "Explain how a water pump works in 1 sentence.";
-        console.log(`🗣️ Question: ${question}`);
+  // TEST 1: CRM - Dirty Water
+  const t1 = "My name is Rahul, number 9876543210. Getting very dirty black water in Rohini Sec 16.";
+  console.log(`🔹 Input 1: "${t1}"`);
+  const r1 = await analyzeComplaint(t1, {});
+  console.log(`👉 Cat: ${r1.extractedData.category} | SubCat: ${r1.extractedData.subCategory}`);
+  console.log("-------------------------------------------------");
 
-        const answer = await getGeminiResponse(question);
-        
-        console.log("-------------------------------------------------");
-        console.log(`🤖 Gemini Answer: ${answer}`);
-        console.log("-------------------------------------------------");
-        console.log("✅ SUCCESS: AI Integration is working!");
-        
-    } catch (error) {
-        console.log("❌ ERROR: Connection failed.");
-        console.error(error);
-    }
+  // TEST 2: CRM - Manhole
+  const t2 = "Road par gutter ka dhakkan gayab hai, koi gir jayega.";
+  console.log(`🔹 Input 2: "${t2}"`);
+  const r2 = await analyzeComplaint(t2, {});
+  console.log(`👉 Cat: ${r2.extractedData.category} | SubCat: ${r2.extractedData.subCategory}`);
+  console.log("-------------------------------------------------");
+
+  // TEST 3: RMS - Billing
+  const t3 = "Bill is too high this month. I want to complain.";
+  console.log(`🔹 Input 3: "${t3}"`);
+  const r3 = await analyzeComplaint(t3, {});
+  console.log(`👉 Cat: ${r3.extractedData.category} | SubCat: ${r3.extractedData.subCategory}`);
 }
 
-testGemini();
+testRules();
