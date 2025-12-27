@@ -4,6 +4,7 @@ const {
   sendMessage,
   sendInteractiveButtons,
   sendFlow,
+  sendInteractiveList
 } = require("./whatsappService");
 const { getMessage } = require("../utils/locale");
 const { analyzeComplaint } = require("./aiService");
@@ -237,6 +238,55 @@ async function handleFlowResponse(session, flowData) {
     getMessage(session.language, "askCategory"),
     buttons
   );
+}
+
+async function handleCategorySelection(session, userInput) {
+  if (userInput === 'CAT_CRM') {
+    session.category = 'CRM';
+    session.currentStep = 'ASK_SUB_CATEGORY';
+    await session.save();
+    
+    // Send List for Sub-Categories
+    const sections = [{
+      title: "Select Issue",
+      rows: [
+        { id: 'SUB_SEWER', title: 'Sewer Issue' },
+        { id: 'SUB_WATER', title: 'Water Supply' },
+        { id: 'SUB_TANKER', title: 'Tanker Request' },
+        { id: 'SUB_LOGGING', title: 'Water Logging' }
+      ]
+    }];
+    await sendInteractiveList(session.phoneNumber, getMessage(session.language, 'askSubCategoryCRM'), "Select Issue", sections);
+
+  } else if (userInput === 'CAT_RMS') {
+    session.category = 'RMS';
+    session.subCategory = 'Billing';
+    session.currentStep = 'ASK_DESCRIPTION';
+    await session.save();
+    await sendMessage(session.phoneNumber, getMessage(session.language, 'askDescription'));
+  } else {
+    await sendMessage(session.phoneNumber, "Please select a valid category.");
+  }
+}
+
+async function handleSubCategorySelection(session, userInput) {
+  const subCatMap = {
+    'SUB_SEWER': 'Sewer',
+    'SUB_WATER': 'Water Supply',
+    'SUB_TANKER': 'Tanker',
+    'SUB_LOGGING': 'Water Logging'
+  };
+  
+  if (subCatMap[userInput]) {
+    session.subCategory = subCatMap[userInput];
+    session.currentStep = 'ASK_DESCRIPTION';
+    await session.save();
+    await sendMessage(session.phoneNumber, getMessage(session.language, 'askDescription'));
+  } else {
+    // If user types something else, maybe treat it as description if valid? 
+    // But for now let's enforce selection or allow fallback
+    await sendMessage(session.phoneNumber, "Please select a valid option from the list.");
+  }
 }
 
 async function handleAIChatLoop(initialSession, userInput) {
