@@ -413,8 +413,31 @@ async function createTicket(session, source) {
   await ticket.save();
   
   const successMsg = session.language === 'hi'
-    ? `✅ *शिकायत सफलतापूर्वक दर्ज की गई!*\n\n🆔 *टिकट आईडी:* ${ticketID}\n\nजलमित्र सेवा का उपयोग करने के लिए धन्यवाद।`
-    : `✅ *Complaint Registered Successfully!*\n\n🆔 *Ticket ID:* ${ticketID}\n\nThank you for using JalMitr.`;
+    ? `✅ *शिकायत सफलतापूर्वक दर्ज की गई*\n
+🆔 *टिकट आईडी:* ${ticketID}
+👤 *नाम:* ${session.name || "N/A"}
+📞 *मोबाइल:* ${session.mobile}
+📂 *श्रेणी:* ${session.category || "N/A"}
+📌 *सब-कैटेगरी:* ${session.subCategory || "N/A"}
+📝 *समस्या:* ${finalDescription}
+📍 *पता:* ${grievanceAddr}
+🚦 *स्थिति:* OPEN
+📅 *तारीख:* ${dateStr}
+
+🙏 *जलमित्र सेवा का उपयोग करने के लिए धन्यवाद।*`
+
+    : `✅ *Complaint Registered Successfully*\n
+🆔 *Ticket ID:* ${ticketID}
+👤 *Name:* ${session.name || "N/A"}
+📞 *Mobile:* ${session.mobile}
+📂 *Category:* ${session.category || "N/A"}
+📌 *Sub-category:* ${session.subCategory || "N/A"}
+📝 *Issue:* ${finalDescription}
+📍 *Address:* ${grievanceAddr}
+🚦 *Status:* OPEN
+📅 *Date:* ${dateStr}
+
+🙏 *Thank you for using JalMitr.*`;
 
   await sendMessage(session.phoneNumber, successMsg);
   await UserSession.findOneAndDelete({ phoneNumber: session.phoneNumber });
