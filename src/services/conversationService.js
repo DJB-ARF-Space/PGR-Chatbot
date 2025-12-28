@@ -411,6 +411,10 @@ async function createTicket(session, source) {
   });
 
   await ticket.save();
+
+  const isHindi = session.language === 'hi';
+  const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' };
+  const dateStr = new Date().toLocaleDateString(isHindi ? 'hi-IN' : 'en-IN', dateOptions);
   
   const successMsg = session.language === 'hi'
     ? `✅ *शिकायत सफलतापूर्वक दर्ज की गई*\n
