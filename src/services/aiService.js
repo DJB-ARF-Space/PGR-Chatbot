@@ -29,12 +29,12 @@ function cleanAndParseJSON(text) {
 
 async function analyzeComplaint(userText, currentData) {
   // 👇 RETRY SETTINGS
-  const MAX_RETRIES = 3;  // Kitni baar try karega
-  const BASE_DELAY = 4000; // 4 seconds wait start
+  const MAX_RETRIES = 3; 
+  const BASE_DELAY = 4000; // 4 seconds wait
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
       const validCategories = `
       SUB-CATEGORY GROUP: SEWER
