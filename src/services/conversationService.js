@@ -124,15 +124,48 @@ async function processStep(session, userInput) {
       
     // --- STATUS CHECK ---
     case "VIEW_STATUS_INPUT":
-      await sendMessage(
-        phoneNumber,
-        isHindi 
-        ? "स्टेटस ट्रैकिंग फीचर अभी अपडेट हो रहा है। कृपया बाद में चेक करें! 🛠️"
-        : "The status tracking feature is being upgraded. Please check back later! 🛠️"
-      );
-      session.currentStep = "MAIN_MENU";
-      await session.save();
-      break;
+    const ticketID = userInput.trim();
+
+    const ticket = await Ticket.findOne({ ticketID });
+
+    if (!ticket) {
+        await sendMessage(
+            phoneNumber,
+            isHindi 
+              ? "❌ अमान्य टिकट आईडी। कृपया दोबारा जांचें।"
+              : "❌ Invalid Ticket ID. Please check again."
+        );
+        return;
+    }
+
+    const statusMsg = isHindi
+        ? `📌 *टिकट स्थिति*\n
+🆔 *टिकट आईडी:* ${ticket.ticketID}
+👤 *नाम:* ${ticket.name}
+📞 *मोबाइल:* ${ticket.mobile}
+📂 *श्रेणी:* ${ticket.category}
+📌 *सब-कैटेगरी:* ${ticket.subCategory}
+📝 *समस्या:* ${ticket.description}
+📍 *पता:* ${ticket.grievanceAddress}
+🚦 *स्थिति:* ${ticket.status}
+📅 *तारीख:* ${ticket.submissionDate.toDateString()}`
+        : `📌 *Ticket Status*\n
+🆔 *Ticket ID:* ${ticket.ticketID}
+👤 *Name:* ${ticket.name}
+📞 *Mobile:* ${ticket.mobile}
+📂 *Category:* ${ticket.category}
+📌 *Sub-category:* ${ticket.subCategory}
+📝 *Issue:* ${ticket.description}
+📍 *Address:* ${ticket.grievanceAddress}
+🚦 *Status:* ${ticket.status}
+📅 *Date:* ${ticket.submissionDate.toDateString()}`;
+
+    await sendMessage(phoneNumber, statusMsg);
+
+    // Reset to menu
+    session.currentStep = "MAIN_MENU";
+    await session.save();
+    break;
 
     // --- AI CHAT FLOW ---
     case "AI_CHAT_MODE":
@@ -378,10 +411,37 @@ async function createTicket(session, source) {
   });
 
   await ticket.save();
+
+  const isHindi = session.language === 'hi';
+  const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' };
+  const dateStr = new Date().toLocaleDateString(isHindi ? 'hi-IN' : 'en-IN', dateOptions);
   
   const successMsg = session.language === 'hi'
-    ? `✅ *शिकायत सफलतापूर्वक दर्ज की गई!*\n\n🆔 *टिकट आईडी:* ${ticketID}\n\nजलमित्र सेवा का उपयोग करने के लिए धन्यवाद।`
-    : `✅ *Complaint Registered Successfully!*\n\n🆔 *Ticket ID:* ${ticketID}\n\nThank you for using JalMitr.`;
+    ? `✅ *शिकायत सफलतापूर्वक दर्ज की गई*\n
+🆔 *टिकट आईडी:* ${ticketID}
+👤 *नाम:* ${session.name || "N/A"}
+📞 *मोबाइल:* ${session.mobile}
+📂 *श्रेणी:* ${session.category || "N/A"}
+📌 *सब-कैटेगरी:* ${session.subCategory || "N/A"}
+📝 *समस्या:* ${finalDescription}
+📍 *पता:* ${grievanceAddr}
+🚦 *स्थिति:* OPEN
+📅 *तारीख:* ${dateStr}
+
+🙏 *जलमित्र सेवा का उपयोग करने के लिए धन्यवाद।*`
+
+    : `✅ *Complaint Registered Successfully*\n
+🆔 *Ticket ID:* ${ticketID}
+👤 *Name:* ${session.name || "N/A"}
+📞 *Mobile:* ${session.mobile}
+📂 *Category:* ${session.category || "N/A"}
+📌 *Sub-category:* ${session.subCategory || "N/A"}
+📝 *Issue:* ${finalDescription}
+📍 *Address:* ${grievanceAddr}
+🚦 *Status:* OPEN
+📅 *Date:* ${dateStr}
+
+🙏 *Thank you for using JalMitr.*`;
 
   await sendMessage(session.phoneNumber, successMsg);
   await UserSession.findOneAndDelete({ phoneNumber: session.phoneNumber });
